@@ -1,8 +1,8 @@
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import CheckCircleOutlineRoundedIcon from "@mui/icons-material/CheckCircleOutlineRounded";
 import ContentCopyRoundedIcon from "@mui/icons-material/ContentCopyRounded";
+import Modal from "@mui/material/Modal";
 import React, { FC, FormEvent, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 
 interface SnetFaucetDrawerProps {
   open: boolean;
@@ -40,20 +40,7 @@ export const SnetFaucetDrawer: FC<SnetFaucetDrawerProps> = ({
     setMessage("");
     setOperationHash("");
     setCopied(false);
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [initialAddress, onClose, open]);
-
-  if (!open) return null;
+  }, [initialAddress, open]);
 
   const validAddress = TEZOS_ADDRESS.test(address.trim());
   const available = Boolean(apiUrl);
@@ -106,18 +93,20 @@ export const SnetFaucetDrawer: FC<SnetFaucetDrawerProps> = ({
     setCopied(true);
   };
 
-  return createPortal(
-    <div
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
       className="stez-faucet-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+      slotProps={{ backdrop: { invisible: true } }}
+      sx={{ zIndex: 1600 }}
     >
       <aside
         className="stez-faucet-drawer"
         role="dialog"
         aria-modal="true"
         aria-labelledby="stez-faucet-title"
+        tabIndex={-1}
       >
         <header className="stez-faucet-drawer__head">
           <div>
@@ -210,7 +199,6 @@ export const SnetFaucetDrawer: FC<SnetFaucetDrawerProps> = ({
           </form>
         )}
       </aside>
-    </div>,
-    document.body
+    </Modal>
   );
 };

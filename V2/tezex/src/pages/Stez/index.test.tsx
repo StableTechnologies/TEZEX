@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { Stez, STEZ_REFRESH_INTERVAL_MS } from ".";
 import { connectWalletToCustomNetwork } from "../../functions/beacon";
@@ -159,6 +160,68 @@ test("loads live Snet data and its matching faucet", async () => {
   expect(screen.getByText("CLAIMABLE XTZ")).toBeInTheDocument();
 });
 
+test("keeps keyboard focus in the signed-out Snet faucet and returns it on Escape", async () => {
+  render(<Stez />);
+
+  const trigger = await screen.findByRole("button", {
+    name: "Get Snet test XTZ",
+  });
+  trigger.focus();
+  act(() => {
+    userEvent.keyboard("{Enter}");
+  });
+
+  const dialog = await screen.findByRole("dialog", { name: "Get test XTZ" });
+  const close = within(dialog).getByRole("button", { name: "Close faucet" });
+  const address = within(dialog).getByLabelText("DESTINATION ADDRESS");
+  const amount = within(dialog).getByRole("slider", { name: "Faucet amount" });
+  const submit = within(dialog).getByRole("button", { name: "SEND 1,000 XTZ" });
+  expect(dialog).toHaveFocus();
+  expect(address).toHaveValue("");
+  expect(submit).toBeEnabled();
+  expect(screen.queryByRole("tab", { name: "Stake" })).not.toBeInTheDocument();
+
+  for (const control of [close, address, amount, submit, close]) {
+    userEvent.tab();
+    expect(control).toHaveFocus();
+  }
+
+  for (const control of [submit, amount, address, close]) {
+    userEvent.tab({ shift: true });
+    expect(control).toHaveFocus();
+  }
+
+  act(() => {
+    userEvent.keyboard("{Escape}");
+  });
+  expect(screen.queryByRole("dialog", { name: "Get test XTZ" })).toBeNull();
+  expect(trigger).toHaveFocus();
+  expect(screen.getByRole("tab", { name: "Stake" })).toBeInTheDocument();
+  expect(connectWalletToCustomNetwork).not.toHaveBeenCalled();
+});
+
+test("keeps the signed-out faucet reachable by mouse and dismisses outside the drawer", async () => {
+  render(<Stez />);
+
+  const trigger = await screen.findByRole("button", {
+    name: "Get Snet test XTZ",
+  });
+  act(() => userEvent.click(trigger));
+
+  const dialog = await screen.findByRole("dialog", { name: "Get test XTZ" });
+  expect(dialog).toHaveFocus();
+  const address = within(dialog).getByLabelText("DESTINATION ADDRESS");
+  userEvent.click(address);
+  expect(address).toHaveFocus();
+  expect(dialog).toBeInTheDocument();
+
+  const backdrop = document.getElementsByClassName("MuiBackdrop-root")[0];
+  expect(backdrop).toBeInTheDocument();
+  act(() => userEvent.click(backdrop));
+  expect(screen.queryByRole("dialog", { name: "Get test XTZ" })).toBeNull();
+  expect(trigger).toHaveFocus();
+});
+
 test("shows an exact inactive-network state without enabling controls", async () => {
   (loadStezSnapshot as jest.Mock).mockResolvedValue({
     ...baseSnapshot,
@@ -227,6 +290,7 @@ test("enables a stake request only for a wallet connected to Snet", async () => 
   expect(screen.getByLabelText("DESTINATION ADDRESS")).toHaveValue(
     mockWallet.address
   );
+  fireEvent.click(screen.getByRole("button", { name: "Close faucet" }));
 
   fireEvent.change(screen.getByLabelText("AMOUNT TO STAKE"), {
     target: { value: "1" },
