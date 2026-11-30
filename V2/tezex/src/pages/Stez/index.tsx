@@ -410,7 +410,11 @@ export const Stez: FC = () => {
             <button
               type="button"
               className="stez-availability__faucet-button"
-              onClick={() => setFaucetOpen(true)}
+              onClick={(event) => {
+                // Safari does not always focus a button when it is tapped.
+                event.currentTarget.focus({ preventScroll: true });
+                setFaucetOpen(true);
+              }}
               aria-label={`Get${hasTestXtz ? " more" : ""} Snet test XTZ`}
             >
               {hasTestXtz ? "GET MORE SNET TEST XTZ" : "GET SNET TEST XTZ"}
