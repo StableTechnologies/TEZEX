@@ -11,7 +11,10 @@ interface SnetFaucetDrawerProps {
   onClose: () => void;
 }
 
-type FaucetPhase = "idle" | "submitting" | "success" | "error";
+type FaucetClaim =
+  | { phase: "idle" | "submitting" }
+  | { phase: "error"; message: string }
+  | { phase: "success"; amount: number; operationHash: string };
 
 const MIN_AMOUNT = 100;
 const MAX_AMOUNT = 10_000;
@@ -27,18 +30,23 @@ export const SnetFaucetDrawer: FC<SnetFaucetDrawerProps> = ({
 }) => {
   const [address, setAddress] = useState(initialAddress ?? "");
   const [amount, setAmount] = useState(DEFAULT_AMOUNT);
-  const [phase, setPhase] = useState<FaucetPhase>("idle");
-  const [message, setMessage] = useState("");
-  const [operationHash, setOperationHash] = useState("");
+  const [claim, setClaim] = useState<FaucetClaim>({ phase: "idle" });
   const [copied, setCopied] = useState(false);
+  const latestRequest = React.useRef(0);
+
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    setClaim({ phase: "idle" });
+    return () => {
+      // A response belongs to the drawer session that submitted it.
+      latestRequest.current += 1;
+    };
+  }, [open, initialAddress]);
 
   useEffect(() => {
     if (!open) return;
     setAddress(initialAddress ?? "");
     setAmount(DEFAULT_AMOUNT);
-    setPhase("idle");
-    setMessage("");
-    setOperationHash("");
     setCopied(false);
   }, [initialAddress, open]);
 
@@ -48,28 +56,34 @@ export const SnetFaucetDrawer: FC<SnetFaucetDrawerProps> = ({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!available) {
-      setPhase("error");
-      setMessage("The Snet faucet is temporarily unavailable.");
+      setClaim({
+        phase: "error",
+        message: "The Snet faucet is temporarily unavailable.",
+      });
       return;
     }
     if (!validAddress) {
-      setPhase("error");
-      setMessage("Enter a valid Tezos wallet address.");
+      setClaim({
+        phase: "error",
+        message: "Enter a valid Tezos wallet address.",
+      });
       return;
     }
 
-    setPhase("submitting");
-    setMessage("");
+    const requestId = ++latestRequest.current;
+    const request = {
+      address: address.trim(),
+      network: "snet",
+      token: "xtz",
+      amount,
+    };
+    setClaim({ phase: "submitting" });
+    let result: FaucetClaim;
     try {
       const response = await fetch(`${apiUrl}/api/claim`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          address: address.trim(),
-          network: "snet",
-          token: "xtz",
-          amount,
-        }),
+        body: JSON.stringify(request),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -77,19 +91,24 @@ export const SnetFaucetDrawer: FC<SnetFaucetDrawerProps> = ({
           payload?.error ?? payload?.message ?? "The faucet request failed."
         );
       }
-      setOperationHash(payload.txHash ?? payload.operationHash ?? "");
-      setPhase("success");
+      result = {
+        phase: "success",
+        amount: request.amount,
+        operationHash: payload.txHash ?? payload.operationHash ?? "",
+      };
     } catch (error) {
-      setPhase("error");
-      setMessage(
-        error instanceof Error ? error.message : "The faucet request failed."
-      );
+      result = {
+        phase: "error",
+        message:
+          error instanceof Error ? error.message : "The faucet request failed.",
+      };
     }
+    if (requestId === latestRequest.current) setClaim(result);
   };
 
   const copyHash = async () => {
-    if (!operationHash) return;
-    await navigator.clipboard.writeText(operationHash);
+    if (claim.phase !== "success" || !claim.operationHash) return;
+    await navigator.clipboard.writeText(claim.operationHash);
     setCopied(true);
   };
 
@@ -118,21 +137,29 @@ export const SnetFaucetDrawer: FC<SnetFaucetDrawerProps> = ({
           </button>
         </header>
 
-        {phase === "success" ? (
+        {claim.phase === "success" ? (
           <div className="stez-faucet-success" aria-live="polite">
             <CheckCircleOutlineRoundedIcon aria-hidden="true" />
             <span>TEST XTZ SENT</span>
-            <h3>{amount.toLocaleString()} XTZ was sent on Snet.</h3>
-            {operationHash && (
+            <h3>{claim.amount.toLocaleString()} XTZ was sent on Snet.</h3>
+            {claim.operationHash && (
               <div className="stez-faucet-success__hash">
-                <code>{operationHash}</code>
-                <button type="button" onClick={copyHash} aria-label="Copy operation hash">
+                <code>{claim.operationHash}</code>
+                <button
+                  type="button"
+                  onClick={copyHash}
+                  aria-label="Copy operation hash"
+                >
                   <ContentCopyRoundedIcon aria-hidden="true" />
                 </button>
               </div>
             )}
             {copied && <small>Operation hash copied.</small>}
-            <button type="button" className="stez-faucet-success__done" onClick={onClose}>
+            <button
+              type="button"
+              className="stez-faucet-success__done"
+              onClick={onClose}
+            >
               DONE
             </button>
           </div>
@@ -144,7 +171,7 @@ export const SnetFaucetDrawer: FC<SnetFaucetDrawerProps> = ({
               value={address}
               onChange={(event) => {
                 setAddress(event.target.value);
-                if (phase === "error") setPhase("idle");
+                if (claim.phase === "error") setClaim({ phase: "idle" });
               }}
               placeholder="tz1..."
               autoComplete="off"
@@ -167,11 +194,13 @@ export const SnetFaucetDrawer: FC<SnetFaucetDrawerProps> = ({
               value={amount}
               aria-label="Faucet amount"
               onChange={(event) => setAmount(Number(event.target.value))}
-              style={{
-                "--stez-faucet-progress": `${
-                  ((amount - MIN_AMOUNT) / (MAX_AMOUNT - MIN_AMOUNT)) * 100
-                }%`,
-              } as React.CSSProperties}
+              style={
+                {
+                  "--stez-faucet-progress": `${
+                    ((amount - MIN_AMOUNT) / (MAX_AMOUNT - MIN_AMOUNT)) * 100
+                  }%`,
+                } as React.CSSProperties
+              }
             />
             <div className="stez-faucet-form__range-labels" aria-hidden="true">
               <span>{MIN_AMOUNT.toLocaleString()}</span>
@@ -182,17 +211,17 @@ export const SnetFaucetDrawer: FC<SnetFaucetDrawerProps> = ({
               Test XTZ has no monetary value. One request per wallet every 24
               hours.
             </p>
-            {phase === "error" && (
+            {claim.phase === "error" && (
               <div className="stez-faucet-form__error" role="alert">
-                {message}
+                {claim.message}
               </div>
             )}
             <button
               type="submit"
               className="stez-faucet-form__submit"
-              disabled={phase === "submitting"}
+              disabled={claim.phase === "submitting"}
             >
-              {phase === "submitting"
+              {claim.phase === "submitting"
                 ? "SENDING…"
                 : `SEND ${amount.toLocaleString()} XTZ`}
             </button>
