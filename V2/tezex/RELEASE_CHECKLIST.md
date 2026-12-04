@@ -52,7 +52,7 @@ cd V2/tezex
 npm run deploy
 ```
 
-The `predeploy` script runs the full verification gate again before publishing. After publishing, record the new `gh-pages` commit and verify `https://tezex.io/#/home/swap` in a fresh browser session.
+The `predeploy` script runs the full verification gate again before publishing. The publisher keeps superseded, content-hashed assets for 24 hours so browsers with cached HTML can finish loading. Later publishes remove expired files. After publishing, record the new `gh-pages` commit and verify `https://tezex.io/#/home/swap` in a fresh browser session.
 
 ## Roll back without rewriting history
 
