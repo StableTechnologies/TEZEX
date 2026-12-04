@@ -829,7 +829,7 @@ export const Stez: FC = () => {
                 <ArrowOutwardRoundedIcon aria-hidden="true" />
               </a>
               <a
-                href="https://octez.tezos.com/docs/u025/stez.html"
+                href="https://octez.tezos.com/docs/ushuaia2/stez.html"
                 target="_blank"
                 rel="noreferrer"
               >

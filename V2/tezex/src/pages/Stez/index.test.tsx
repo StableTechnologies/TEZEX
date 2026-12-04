@@ -115,7 +115,7 @@ test("loads live Snet data and its matching faucet", async () => {
   ).toHaveAttribute("href", "https://teztnets.com/snet-about");
   expect(
     screen.getByRole("link", { name: /sTEZ BAKER DOCUMENTATION/ })
-  ).toHaveAttribute("href", "https://octez.tezos.com/docs/u025/stez.html");
+  ).toHaveAttribute("href", "https://octez.tezos.com/docs/ushuaia2/stez.html");
   expect(
     screen
       .getByText("PROTOCOL DETAILS")
