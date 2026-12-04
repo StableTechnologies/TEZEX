@@ -171,10 +171,7 @@ root.render(
       <SessionProvider config={appConfig as AppConfig}>
         <ColorModeProvider>
           <ThemeProvider theme={theme}>
-            <RouterProvider
-              router={router}
-              future={{ v7_startTransition: true }}
-            />
+            <RouterProvider router={router} />
           </ThemeProvider>
         </ColorModeProvider>
       </SessionProvider>

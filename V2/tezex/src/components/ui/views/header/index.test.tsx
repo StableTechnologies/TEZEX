@@ -58,10 +58,7 @@ const CurrentLocation = () => {
 
 test("the TEZEX logo navigates to the swap home route", () => {
   render(
-    <MemoryRouter
-      initialEntries={["/liquidity"]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter initialEntries={["/liquidity"]}>
       <Routes>
         <Route
           path="*"

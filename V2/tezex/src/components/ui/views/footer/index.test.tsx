@@ -12,9 +12,7 @@ jest.mock("../../../../hooks/session", () => ({
 
 test("renders the site footer with working product and resource links", () => {
   render(
-    <MemoryRouter
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter>
       <Footer />
     </MemoryRouter>
   );

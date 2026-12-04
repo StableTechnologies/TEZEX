@@ -1,5 +1,6 @@
+/* eslint-env node */
 /* eslint-disable no-param-reassign */
-// eslint-disable-next-line import/no-extraneous-dependencies
+// eslint-disable-next-line @typescript-eslint/no-var-requires -- CRA loads this config with CommonJS.
 const webpack = require("webpack");
 
 const webpackOverride = (config) => {
@@ -35,6 +36,9 @@ module.exports = {
     // avoids CRA 5/Jest 27's inability to load Beacon's modern ESM graph.
     config.moduleNameMapper = {
       ...(config.moduleNameMapper || {}),
+      // Jest 27 does not resolve the router package’s DOM subpath export.
+      "^react-router/dom$":
+        "<rootDir>/node_modules/react-router/dist/development/dom-export.js",
       "^@ecadlabs/beacon-(?:sdk|dapp)$": "<rootDir>/src/test/beaconMock.ts",
     };
     return config;

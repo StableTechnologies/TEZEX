@@ -131,10 +131,7 @@ const settle = async (ms = 1000) => {
 };
 const mount = async (path = "/swap/xtz-to-tzbtc") => {
   render(
-    <MemoryRouter
-      initialEntries={[path]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <MemoryRouter initialEntries={[path]}>
       <SessionProvider config={config as AppConfig}>
         <Probe />
         <Routes>
