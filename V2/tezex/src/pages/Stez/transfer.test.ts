@@ -3,7 +3,7 @@ import { TezosOperationType } from "@ecadlabs/beacon-sdk";
 import {
   buildSnetTransfer,
   parseXtzToMutez,
-  SNET_TRANSFER_FEE_RESERVE_MUTEZ,
+  SNET_FEE_RESERVE_MUTEZ,
   submitSnetTransfer,
   verifySnetChain,
 } from "./transfer";
@@ -43,8 +43,7 @@ test("rejects invalid destinations and balances without a fee reserve", () => {
     buildSnetTransfer({
       recipient,
       amountMutez: BigInt(10_000_000),
-      balanceMutez:
-        BigInt(10_000_000) + SNET_TRANSFER_FEE_RESERVE_MUTEZ - BigInt(1),
+      balanceMutez: BigInt(10_000_000) + SNET_FEE_RESERVE_MUTEZ - BigInt(1),
     })
   ).toThrow("Leave at least 0.1 XTZ");
 });

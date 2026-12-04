@@ -20,6 +20,7 @@ import {
 } from "./rpc";
 import { isSnetAccount, resolveSnet, SnetNetwork } from "./network";
 import { readableStezError, submitStezOperation } from "./transactions";
+import { spendableSnetMutez, SNET_FEE_RESERVE_MUTEZ } from "./transfer";
 import { SnetTransferDialog } from "./SnetTransferDialog";
 import { SnetFaucetDrawer } from "./SnetFaucetDrawer";
 import { PrimaryActionButton } from "../../components/ui/elements/PrimaryActionButton";
@@ -284,14 +285,31 @@ export const Stez: FC = () => {
     });
   }, [wallet, snet]);
 
-  const setMaximum = () => {
-    const maximum =
-      activeAction === "Stake"
-        ? snapshot?.walletXtzMutez
-        : snapshot?.walletStezUnits;
-    if (maximum !== null && maximum !== undefined) {
-      setAmount(formatUnits(maximum).replace(/,/g, ""));
+  const balance =
+    activeAction === "Stake"
+      ? snapshot?.walletXtzMutez
+      : snapshot?.walletStezUnits;
+  const maximum =
+    activeAction === "Stake" && balance != null
+      ? spendableSnetMutez(balance)
+      : balance;
+  const operationPending =
+    transactionStage === "requesting" || transactionStage === "submitted";
+  let amountError = "";
+  if (walletConnected && balance != null && inputUnits > ZERO) {
+    if (activeAction === "Stake" && inputUnits >= balance) {
+      amountError =
+        "Enter a smaller amount so your wallet can pay the network fee.";
+    } else if (activeAction === "Redeem" && inputUnits > balance) {
+      amountError = "The amount exceeds your sTEZ balance.";
     }
+  }
+
+  const editAmount = (value: string) => {
+    setAmount(value);
+    setTransactionStage("idle");
+    setTransactionMessage("");
+    setOperationHash("");
   };
 
   const actionButtonCopy = () => {
@@ -361,8 +379,8 @@ export const Stez: FC = () => {
   ]);
 
   const actionDisabled =
-    transactionStage === "requesting" ||
-    transactionStage === "submitted" ||
+    operationPending ||
+    Boolean(amountError) ||
     transactionStage === "confirmed" ||
     (walletConnected &&
       (!available ||
@@ -542,16 +560,14 @@ export const Stez: FC = () => {
                     key={action}
                     type="button"
                     role="tab"
+                    disabled={operationPending}
                     aria-selected={activeAction === action}
                     className={
                       activeAction === action ? "is-active" : undefined
                     }
                     onClick={() => {
                       setActiveAction(action);
-                      setAmount("");
-                      setTransactionStage("idle");
-                      setTransactionMessage("");
-                      setOperationHash("");
+                      editAmount("");
                     }}
                   >
                     {action}
@@ -598,15 +614,20 @@ export const Stez: FC = () => {
                     </label>
                     <button
                       type="button"
-                      onClick={setMaximum}
-                      disabled={!walletConnected || !available}
+                      onClick={() =>
+                        editAmount(
+                          formatUnits(maximum ?? null).replace(/,/g, "")
+                        )
+                      }
+                      disabled={
+                        !walletConnected ||
+                        !available ||
+                        operationPending ||
+                        maximum == null ||
+                        maximum <= ZERO
+                      }
                     >
-                      MAX{" "}
-                      {formatUnits(
-                        activeAction === "Stake"
-                          ? snapshot?.walletXtzMutez ?? null
-                          : snapshot?.walletStezUnits ?? null
-                      )}
+                      MAX {formatUnits(maximum ?? null)}
                     </button>
                   </div>
                   <div className="stez-amount-field__input">
@@ -615,13 +636,14 @@ export const Stez: FC = () => {
                       inputMode="decimal"
                       placeholder="0.0"
                       value={amount}
-                      disabled={!available}
+                      disabled={!available || operationPending}
+                      aria-invalid={Boolean(amountError)}
+                      aria-describedby={
+                        amountError ? "stez-amount-error" : undefined
+                      }
                       onChange={(event) => {
                         if (/^\d*(?:\.\d{0,6})?$/.test(event.target.value)) {
-                          setAmount(event.target.value);
-                          setTransactionStage("idle");
-                          setTransactionMessage("");
-                          setOperationHash("");
+                          editAmount(event.target.value);
                         }
                       }}
                     />
@@ -629,6 +651,20 @@ export const Stez: FC = () => {
                   </div>
                 </div>
 
+                {amountError ? (
+                  <p
+                    id="stez-amount-error"
+                    role="alert"
+                    className="stez-action-meta"
+                  >
+                    {amountError}
+                  </p>
+                ) : activeAction === "Stake" && walletConnected && available ? (
+                  <p className="stez-action-meta">
+                    Max keeps up to {formatUnits(SNET_FEE_RESERVE_MUTEZ)} XTZ in
+                    your wallet for network fees.
+                  </p>
+                ) : null}
                 <ArrowDownwardRoundedIcon className="stez-conversion-arrow" />
 
                 <div className="stez-amount-field">

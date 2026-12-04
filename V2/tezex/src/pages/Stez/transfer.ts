@@ -5,7 +5,12 @@ import {
 } from "@ecadlabs/beacon-sdk";
 import { validateAddress, ValidationResult } from "@taquito/utils";
 
-export const SNET_TRANSFER_FEE_RESERVE_MUTEZ = BigInt(100_000);
+export const SNET_FEE_RESERVE_MUTEZ = BigInt(100_000);
+
+export const spendableSnetMutez = (balance: bigint) =>
+  balance > SNET_FEE_RESERVE_MUTEZ
+    ? balance - SNET_FEE_RESERVE_MUTEZ
+    : BigInt(0);
 
 interface BuildSnetTransferOptions {
   recipient: string;
@@ -35,10 +40,7 @@ export const buildSnetTransfer = ({
   if (amountMutez <= BigInt(0)) {
     throw new Error("Enter an amount greater than zero");
   }
-  if (
-    balanceMutez !== null &&
-    amountMutez + SNET_TRANSFER_FEE_RESERVE_MUTEZ > balanceMutez
-  ) {
+  if (balanceMutez !== null && amountMutez > spendableSnetMutez(balanceMutez)) {
     throw new Error("Leave at least 0.1 XTZ in the wallet for network fees");
   }
 

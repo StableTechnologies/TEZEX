@@ -390,3 +390,64 @@ test("connects a disconnected wallet to the Snet RPC", async () => {
     })
   );
 });
+
+test.each([
+  [97_981_319, "97.881319"],
+  [99_999, "0.0"],
+  [100_000, "0.0"],
+  [100_001, "0.000001"],
+])(
+  "Stake Max reserves fees with %i mutez, while Redeem Max selects all sTEZ",
+  async (balance, expected) => {
+    mockWallet.isWalletConnected = true;
+    mockWallet.address = "tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb";
+    mockWallet.client = mockClient;
+    mockClient.getActiveAccount.mockResolvedValue({
+      address: mockWallet.address,
+      network: { type: "custom", rpcUrl: snet.rpcUrl },
+    });
+    (loadStezSnapshot as jest.Mock).mockResolvedValue({
+      ...baseSnapshot,
+      walletXtzMutez: BigInt(balance),
+      walletStezUnits: BigInt(1_942_506),
+    });
+    render(<Stez />);
+    await screen.findByText(/Max keeps up to/);
+    const input = screen.getByLabelText("AMOUNT TO STAKE");
+    const max = screen.getByRole("button", { name: "MAX " + expected });
+    if (expected === "0.0") {
+      expect(max).toBeDisabled();
+    } else {
+      fireEvent.click(max);
+      expect(input).toHaveValue(expected);
+      expect(screen.getByRole("button", { name: "STAKE XTZ" })).toBeEnabled();
+    }
+    fireEvent.change(input, {
+      target: { value: (Number(balance) / 1_000_000).toString() },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("network fee");
+    expect(screen.getByRole("button", { name: "STAKE XTZ" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("tab", { name: "Redeem" }));
+    fireEvent.click(screen.getByRole("button", { name: "MAX 1.942506" }));
+    expect(screen.getByLabelText("AMOUNT TO REDEEM")).toHaveValue("1.942506");
+    const submit = screen.getByRole("button", { name: "REDEEM sTEZ" });
+    expect(submit).toBeEnabled();
+    let decline: (error: Error) => void;
+    const pending = new Promise<never>((_, reject) => {
+      decline = reject;
+    });
+    mockClient.requestOperation.mockReturnValueOnce(pending);
+    fireEvent.click(submit);
+    expect(
+      screen.getByRole("button", { name: "CONFIRM IN WALLET" })
+    ).toBeDisabled();
+    expect(screen.getByRole("tab", { name: "Stake" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "MAX 1.942506" })).toBeDisabled();
+    expect(screen.getByLabelText("AMOUNT TO REDEEM")).toBeDisabled();
+    await act(async () => {
+      decline(new Error("Request declined"));
+    });
+    expect(screen.getByText("Request declined")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Stake" })).toBeEnabled();
+  }
+);
