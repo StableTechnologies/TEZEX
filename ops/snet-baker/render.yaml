@@ -8,7 +8,6 @@ services:
     numInstances: 1
     region: ohio
     autoDeployTrigger: 'off'
-    maxShutdownDelaySeconds: 60
     disk:
       name: snet-consensus
       mountPath: /var/data
