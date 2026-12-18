@@ -13,7 +13,10 @@ test("resolves the stable Snet configuration", async () => {
   expect(network.name).toBe("Snet");
   expect(network.rpcUrl).toBe(SNET_RPC_URL);
   expect(network.faucetUrl).toBe(SNET_FAUCET_URL);
+  expect(SNET_CHAIN_ID).toBe("NetXJ5e9155wUJe");
+  expect(network.activatedOn).toBe("2026-12-18");
   expect(network.chainId).toBe(SNET_CHAIN_ID);
+  expect(network.info.chainId).toBe(network.chainId);
   expect(network.info.tezosServer).toBe(SNET_RPC_URL);
 });
 

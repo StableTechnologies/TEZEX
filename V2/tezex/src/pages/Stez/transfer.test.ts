@@ -78,11 +78,11 @@ test("verifies the live chain id before asking the wallet to sign", async () => 
     ok: true,
     // Octez serializes the chain ID as JSON and terminates the response with
     // a newline. Verify the exact wire shape rather than a cleaned fixture.
-    text: async () => '"NetXVasgoZmPMLe"\n',
+    text: async () => '"NetXJ5e9155wUJe"\n',
   });
 
   await expect(
-    verifySnetChain("https://rpc.snet.teztnets.com/", "NetXVasgoZmPMLe")
+    verifySnetChain("https://rpc.snet.teztnets.com/", "NetXJ5e9155wUJe")
   ).resolves.toBeUndefined();
   expect(global.fetch).toHaveBeenCalledWith(
     "https://rpc.snet.teztnets.com/chains/main/chain_id",
@@ -92,15 +92,15 @@ test("verifies the live chain id before asking the wallet to sign", async () => 
   global.fetch = originalFetch;
 });
 
-test("rejects a different chain id", async () => {
+test("rejects the previous Snet even when the RPC URL is unchanged", async () => {
   const originalFetch = global.fetch;
   global.fetch = jest.fn().mockResolvedValue({
     ok: true,
-    text: async () => '"NetWrongChain"\n',
+    text: async () => '"NetXVasgoZmPMLe"\n',
   });
 
   await expect(
-    verifySnetChain("https://rpc.snet.teztnets.com", "NetXVasgoZmPMLe")
+    verifySnetChain("https://rpc.snet.teztnets.com", "NetXJ5e9155wUJe")
   ).rejects.toThrow("not the expected Snet chain");
 
   global.fetch = originalFetch;

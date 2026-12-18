@@ -2,7 +2,7 @@ import type { NetworkInfo } from "../contexts/network";
 
 export const SNET_RPC_URL = "https://rpc.snet.teztnets.com";
 export const SNET_FAUCET_URL = "https://faucet.snet.teztnets.com";
-export const SNET_CHAIN_ID = "NetXVasgoZmPMLe";
+export const SNET_CHAIN_ID = "NetXJ5e9155wUJe";
 export const SNET_FAUCET_API_URL = (
   process.env.REACT_APP_SNET_FAUCET_API_URL ?? "https://faucet.stabletez.com"
 ).replace(/\/+$/, "");
@@ -27,7 +27,7 @@ export const SNET_NETWORK: SnetNetwork = {
   faucetUrl: SNET_FAUCET_URL,
   faucetApiUrl: SNET_FAUCET_API_URL,
   chainId: SNET_CHAIN_ID,
-  activatedOn: "2026-08-14",
+  activatedOn: "2026-12-18",
   info: {
     tezosServer: SNET_RPC_URL,
     rpcFallbacks: [],
