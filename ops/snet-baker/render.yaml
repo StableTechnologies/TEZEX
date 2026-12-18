@@ -1,0 +1,15 @@
+services:
+  - type: worker
+    name: tezex-snet-baker
+    runtime: docker
+    rootDir: ops/snet-baker
+    branch: codex/snet-render-baker
+    plan: 0.5c-512mb
+    numInstances: 1
+    region: ohio
+    autoDeployTrigger: 'off'
+    maxShutdownDelaySeconds: 60
+    disk:
+      name: snet-consensus
+      mountPath: /var/data
+      sizeGB: 1
