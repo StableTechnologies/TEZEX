@@ -47,10 +47,16 @@ done
 check_chain
 echo "Starting Snet remote baker for $delegate"
 ready_to_resume() {
+  check_pool_on_restart
   test -s "$wallet/secret_keys" &&
     check_chain &&
     get "$rpc/chains/main/blocks/head/context/delegates/$delegate/consensus_key" | grep -Fq "$pk"
 }
 . /usr/local/lib/snet-supervise.sh
-supervise octez-baker -d "$wallet" -E "$rpc" run remotely consensus \
-  --liquidity-baking-toggle-vote pass --dal-node "$dal" --record-state
+run_baker() {
+  exec octez-baker -d "$wallet" -E "$baker_rpc" run remotely consensus \
+    --liquidity-baking-toggle-vote pass --dal-node "$dal" --record-state
+}
+. /usr/local/lib/snet-pool.sh
+start_pool /usr/local/bin/snet-pool
+supervise run_baker
